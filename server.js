@@ -5,12 +5,17 @@ app.use(express.json());
 app.use(express.static('public'));
 
 app.post('/api/message', async (req, res) => {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) {
+    console.error('ERROR: ANTHROPIC_API_KEY is not set');
+    return res.status(500).json({ error: 'API key not configured' });
+  }
   try {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'x-api-key': key,
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
@@ -20,9 +25,15 @@ app.post('/api/message', async (req, res) => {
       })
     });
     const data = await response.json();
+    console.log('Anthropic response status:', response.status);
+    if (!response.ok) {
+      console.error('Anthropic error:', JSON.stringify(data));
+      return res.status(500).json({ error: 'Anthropic API error', detail: data });
+    }
     res.json(data);
   } catch (e) {
-    res.status(500).json({ error: 'API error' });
+    console.error('Fetch error:', e.message);
+    res.status(500).json({ error: e.message });
   }
 });
 
