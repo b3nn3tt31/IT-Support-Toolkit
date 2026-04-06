@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Support AI Toolkit</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f7f7f5; --bg3: #efefeb;
+      --text: #1a1a18; --text2: #6b6b66; --text3: #9b9b96;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.07);
+      --blue-bg: #e6f1fb; --blue-text: #185fa5;
+      --green-bg: #eaf3de; --green-text: #3b6d11;
+      --amber-bg: #faeeda; --amber-text: #854f0b;
+      --red-bg: #fcebeb; --red-text: #a32d2d;
+      --radius: 8px; --radius-lg: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a; --bg2: #242422; --bg3: #2a2a27;
+        --text: #e8e8e0; --text2: #9b9b96; --text3: #6b6b66;
+        --border: rgba(255,255,255,0.11); --border2: rgba(255,255,255,0.06);
+        --blue-bg: #0c447c; --blue-text: #b5d4f4;
+        --green-bg: #27500a; --green-text: #c0dd97;
+        --amber-bg: #633806; --amber-text: #fac775;
+        --red-bg: #791f1f; --red-text: #f7c1c1;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg3); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 40px 16px 80px;
+    }
+    .container { width: 100%; max-width: 680px; }
+    .header { margin-bottom: 28px; }
+    .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+    .logo {
+      width: 32px; height: 32px; background: var(--text);
+      border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
+    }
+    .logo svg { width: 17px; height: 17px; fill: var(--bg); }
+    h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+    .badge-ai {
+      font-size: 11px; padding: 2px 9px; border-radius: 20px;
+      background: var(--blue-bg); color: var(--blue-text); font-weight: 500;
+    }
+    .subtitle { font-size: 13px; color: var(--text2); }
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .tabs {
+      display: flex; gap: 4px; padding: 10px 12px;
+      border-bottom: 0.5px solid var(--border2); background: var(--bg2);
+    }
+    .tab {
+      flex: 1; padding: 7px 10px; border: 0.5px solid transparent;
+      border-radius: var(--radius); background: transparent;
+      color: var(--text2); font-size: 13px; font-weight: 400;
+      cursor: pointer; transition: all .15s; font-family: inherit;
+    }
+    .tab.active {
+      background: var(--bg); color: var(--text); font-weight: 500;
+      border-color: var(--border); box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .tab:hover:not(.active) { background: var(--bg3); color: var(--text); }
+    .input-area { padding: 14px 16px; }
+    textarea {
+      width: 100%; min-height: 130px; padding: 12px 14px;
+      font-size: 13px; line-height: 1.6; border-radius: var(--radius);
+      border: 0.5px solid var(--border); background: var(--bg2);
+      color: var(--text); resize: vertical; font-family: inherit;
+      outline: none; transition: border-color .15s;
+    }
+    textarea:focus { border-color: rgba(0,0,0,.28); }
+    textarea::placeholder { color: var(--text3); }
+    .input-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+    .btn-run {
+      padding: 9px 22px; border: none; border-radius: var(--radius);
+      background: var(--text); color: var(--bg);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: opacity .15s; font-family: inherit;
+    }
+    .btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-run:hover:not(:disabled) { opacity: 0.82; }
+    .hint { font-size: 12px; color: var(--text3); }
+    .output { border-top: 0.5px solid var(--border2); padding: 16px; display: none; }
+    .output.visible { display: block; }
+    .loading { display: flex; align-items: center; gap: 10px; padding: 16px 0; font-size: 13px; color: var(--text2); }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: var(--text2);
+      border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sec-label {
+      font-size: 11px; font-weight: 500; color: var(--text2);
+      text-transform: uppercase; letter-spacing: .05em;
+      margin-top: 18px; margin-bottom: 8px;
+    }
+    .sec-label:first-child { margin-top: 0; }
+    .badge {
+      display: inline-block; font-size: 11px;
+      padding: 2px 10px; border-radius: 20px; font-weight: 500;
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .response-box {
+      background: var(--bg2); border-radius: var(--radius);
+      padding: 12px 14px; font-size: 13px; line-height: 1.8;
+      border-left: 2px solid var(--blue-text);
+    }
+    .step-list { list-style: none; }
+    .step-item {
+      display: flex; gap: 10px; padding: 8px 0;
+      border-bottom: 0.5px solid var(--border2);
+      font-size: 13px; align-items: flex-start; line-height: 1.5;
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-num {
+      min-width: 20px; height: 20px; border-radius: 50%;
+      background: var(--blue-bg); color: var(--blue-text);
+      font-size: 11px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .rb-step { display: flex; gap: 12px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 0.5px solid var(--border2); }
+    .rb-step:last-child { border-bottom: none; margin-bottom: 0; }
+    .rb-num {
+      min-width: 24px; height: 24px; border-radius: 50%;
+      background: var(--blue-bg); color: var(--blue-text);
+      font-size: 12px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .rb-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+    .rb-body { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .rb-note { font-size: 12px; color: var(--text2); margin-top: 4px; font-style: italic; }
+    .inline-item { display: flex; gap: 8px; padding: 4px 0; font-size: 13px; line-height: 1.5; }
+    .check { color: var(--green-text); flex-shrink: 0; }
+    .dot { color: var(--text2); flex-shrink: 0; }
+    .fix-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 8px 0; border-bottom: 0.5px solid var(--border2); gap: 12px;
+    }
+    .fix-row:last-child { border-bottom: none; }
+    .fix-text { font-size: 13px; flex: 1; line-height: 1.5; }
+    .plain-p { font-size: 14px; line-height: 1.7; }
+    .rb-title-main { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+    .rb-overview { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .err-name { font-size: 15px; font-weight: 600; }
+    .trouble-wrap { margin-bottom: 12px; }
+    .trouble-q { font-size: 13px; font-weight: 500; }
+    .trouble-a { font-size: 13px; color: var(--text2); margin-top: 2px; line-height: 1.5; }
+    .err-msg { font-size: 13px; color: var(--red-text); background: var(--red-bg); padding: 10px 14px; border-radius: var(--radius); }
+    .page-footer { margin-top: 20px; font-size: 12px; color: var(--text3); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-top">
+        <div class="logo">
+          <svg viewBox="0 0 20 20"><path d="M3 4h14v2H3V4zm0 5h14v2H3V9zm0 5h9v2H3v-2z"/></svg>
+        </div>
+        <h1>IT Support AI Toolkit</h1>
+        <span class="badge-ai">AI-powered</span>
+      </div>
+      <p class="subtitle">Triage tickets &middot; Build runbooks &middot; Decode errors &mdash; instantly</p>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="ticket" onclick="switchTab('ticket')">Ticket triage</button>
+        <button class="tab" data-tab="runbook" onclick="switchTab('runbook')">Runbook builder</button>
+        <button class="tab" data-tab="error" onclick="switchTab('error')">Error decoder</button>
+      </div>
+      <div class="input-area">
+        <textarea id="inp" onkeydown="handleKey(event)" oninput="onInput()"></textarea>
+        <div class="input-footer">
+          <button class="btn-run" id="btn" onclick="run()" disabled>Triage ticket</button>
+          <span class="hint">Cmd+Enter to run</span>
+        </div>
+      </div>
+      <div class="output" id="out"></div>
+    </div>
+
+    <p class="page-footer">Powered by Claude AI &middot; IT Support Toolkit</p>
+  </div>
+
+<script>
+const TABS = {
+  ticket: {
+    placeholder: 'Paste a support ticket here...\n\nExample:\n"Hi, I can\'t log into the patient portal. It says my password is wrong but I just reset it. I have patients waiting and need access urgently!"',
+    btn: 'Triage ticket',
+    prompt: i => `You are an expert IT support triage assistant. Analyze this support ticket and return ONLY valid JSON with keys: category (one of: Network, Hardware, Software, EHR/EMR, Access/Auth, Email, Printing, Other), priority (one of: Critical, High, Medium, Low), summary (1-sentence issue summary), suggestedResponse (professional 2-4 sentence reply to send the user), nextSteps (array of 3-5 specific technician troubleshooting steps). No markdown, no preamble, just valid JSON.\n\nTicket:\n${i}`
+  },
+  runbook: {
+    placeholder: 'Describe the IT process to document...\n\nExample:\n"How to reset a user\'s Active Directory password and unlock their account, including identity verification steps"',
+    btn: 'Generate runbook',
+    prompt: i => `You are an expert IT documentation writer. Create a runbook and return ONLY valid JSON with keys: title, overview (1-2 sentences), prerequisites (array of strings), steps (array of objects with: step number, title, instructions, notes — notes can be null), troubleshooting (array of objects with: issue, solution). No markdown, no preamble, just valid JSON.\n\nProcess:\n${i}`
+  },
+  error: {
+    placeholder: 'Paste an error message...\n\nExample:\n"The disk C: has less than 10% free space. Current free space: 2.3 GB. This may cause system instability."',
+    btn: 'Decode error',
+    prompt: i => `You are an IT troubleshooting expert. Analyze this error and return ONLY valid JSON with keys: errorName (string), plainExplanation (2-3 plain-language sentences), severity (one of: Critical, High, Medium, Low, Informational), causes (array of 3-5 strings), fixes (array of objects with: fix string, difficulty one of Easy/Medium/Advanced), preventionTips (array of 2-3 strings). No markdown, no preamble, just valid JSON.\n\nError:\n${i}`
+  }
+};
+
+const COLORS = {
+  Critical:      { bg: 'var(--red-bg)',   color: 'var(--red-text)'   },
+  High:          { bg: 'var(--amber-bg)', color: 'var(--amber-text)' },
+  Medium:        { bg: 'var(--blue-bg)',  color: 'var(--blue-text)'  },
+  Low:           { bg: 'var(--green-bg)', color: 'var(--green-text)' },
+  Informational: { bg: 'var(--bg2)',      color: 'var(--text2)'      },
+  Easy:          { bg: 'var(--green-bg)', color: 'var(--green-text)' },
+  Advanced:      { bg: 'var(--amber-bg)', color: 'var(--amber-text)' },
+};
+
+let cur = 'ticket';
+document.getElementById('inp').placeholder = TABS.ticket.placeholder;
+
+function badge(label, c) {
+  const s = c || COLORS[label] || { bg: 'var(--bg2)', color: 'var(--text2)' };
+  return `<span class="badge" style="background:${s.bg};color:${s.color}">${label}</span>`;
+}
+
+function switchTab(id) {
+  cur = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+  const inp = document.getElementById('inp');
+  inp.value = '';
+  inp.placeholder = TABS[id].placeholder;
+  document.getElementById('btn').textContent = TABS[id].btn;
+  document.getElementById('btn').disabled = true;
+  const out = document.getElementById('out');
+  out.className = 'output';
+  out.innerHTML = '';
+}
+
+function onInput() {
+  document.getElementById('btn').disabled = !document.getElementById('inp').value.trim();
+}
+
+function handleKey(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+}
+
+async function run() {
+  const inp = document.getElementById('inp').value.trim();
+  if (!inp) return;
+  const out = document.getElementById('out');
+  out.className = 'output visible';
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Analyzing with AI...</div>';
+  document.getElementById('btn').disabled = true;
+  try {
+    const res = await fetch('/api/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: TABS[cur].prompt(inp) })
+    });
+    const data = await res.json();
+    const raw = (data.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+    out.innerHTML = render(cur, JSON.parse(raw));
+  } catch (e) {
+    out.innerHTML = '<p class="err-msg">Something went wrong — please try again.</p>';
+  }
+  document.getElementById('btn').disabled = false;
+}
+
+function render(tab, d) {
+  if (tab === 'ticket') {
+    const steps = (d.nextSteps || []).map((s, i) =>
+      `<li class="step-item"><span class="step-num">${i+1}</span>${esc(s)}</li>`).join('');
+    return `
+      <div class="badges">${badge(d.category)} ${badge(d.priority)}</div>
+      <div class="sec-label">Summary</div>
+      <p class="plain-p">${esc(d.summary)}</p>
+      <div class="sec-label">Suggested response to user</div>
+      <div class="response-box">${esc(d.suggestedResponse)}</div>
+      <div class="sec-label">Technician next steps</div>
+      <ul class="step-list">${steps}</ul>`;
+  }
+  if (tab === 'runbook') {
+    const pre = (d.prerequisites || []).map(p =>
+      `<div class="inline-item"><span class="check">✓</span>${esc(p)}</div>`).join('');
+    const steps = (d.steps || []).map((s, i) => `
+      <div class="rb-step">
+        <span class="rb-num">${s.step || i+1}</span>
+        <div>
+          <div class="rb-title">${esc(s.title)}</div>
+          <div class="rb-body">${esc(s.instructions)}</div>
+          ${s.notes ? `<div class="rb-note">Note: ${esc(s.notes)}</div>` : ''}
+        </div>
+      </div>`).join('');
+    const tr = (d.troubleshooting || []).map(t => `
+      <div class="trouble-wrap">
+        <div class="trouble-q">${esc(t.issue)}</div>
+        <div class="trouble-a">${esc(t.solution)}</div>
+      </div>`).join('');
+    return `
+      <div class="rb-title-main">${esc(d.title)}</div>
+      <div class="rb-overview">${esc(d.overview)}</div>
+      ${pre ? `<div class="sec-label">Prerequisites</div>${pre}` : ''}
+      <div class="sec-label">Steps</div>${steps}
+      ${tr ? `<div class="sec-label">Troubleshooting</div>${tr}` : ''}`;
+  }
+  if (tab === 'error') {
+    const causes = (d.causes || []).map(c =>
+      `<div class="inline-item"><span class="dot">•</span>${esc(c)}</div>`).join('');
+    const fixes = (d.fixes || []).map(f => `
+      <div class="fix-row">
+        <span class="fix-text">${esc(f.fix)}</span>
+        ${badge(f.difficulty)}
+      </div>`).join('');
+    const tips = (d.preventionTips || []).map(t =>
+      `<div class="inline-item"><span class="check">✓</span>${esc(t)}</div>`).join('');
+    return `
+      <div class="badges">
+        <span class="err-name">${esc(d.errorName)}</span>
+        ${badge(d.severity)}
+      </div>
+      <div class="sec-label">What this means</div>
+      <p class="plain-p">${esc(d.plainExplanation)}</p>
+      <div class="sec-label">Common causes</div>${causes}
+      <div class="sec-label">How to fix it</div>${fixes}
+      <div class="sec-label">Prevention tips</div>${tips}`;
+  }
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
